@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>🎰 Lucky Spinner - Apni Kismat Azmaao!</title>
+  <meta name="description" content="Free online lucky spinner game. Button dabao aur dekho kismat kya kehti hai!"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet"/>
+
+  <!--
+  ============================================================
+  🟡 PROPELLER ADS — KAISE LAGAEN:
+
+  1. propellerads.com pe free account banao
+  2. Dashboard → "New Zone" → "Banner 728x90" ya "300x250"
+  3. Tumhe ek <script> code milega
+  4. Woh code "AD ZONE 1", "AD ZONE 2", "AD ZONE 3"
+     wali jagah paste kar do (comments hata do)
+  5. File save karo → Netlify pe upload karo
+  6. ✅ Ads dikhne lagenge — sirf dikhne pe paise!
+  ============================================================
+  -->
+
+  <style>
+    :root {
+      --bg: #07071a;
+      --card: #10102a;
+      --accent1: #ff3e6c;
+      --accent2: #b14fff;
+      --accent3: #f7e94f;
+      --sub: rgba(255,255,255,0.4);
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+    html, body {
+      min-height:100vh;
+      background:var(--bg);
+      font-family:'Nunito', sans-serif;
+      color:#fff;
+      overflow-x:hidden;
+    }
+
+    body::before {
+      content:''; position:fixed; inset:0;
+      background-image:
+        radial-gradient(1px 1px at 15% 25%, rgba(255,255,255,0.25) 0%, transparent 100%),
+        radial-gradient(1px 1px at 75% 15%, rgba(255,255,255,0.2)  0%, transparent 100%),
+        radial-gradient(2px 2px at 25% 85%, rgba(177,79,255,0.35)  0%, transparent 100%),
+        radial-gradient(2px 2px at 85% 55%, rgba(255,62,108,0.35)  0%, transparent 100%);
+      pointer-events:none; z-index:0;
+    }
+
+    .page {
+      position:relative; z-index:1;
+      max-width:480px; margin:0 auto;
+      padding:14px 14px 30px;
+      display:flex; flex-direction:column; align-items:center;
+    }
+
+    /* AD SLOTS */
+    .ad-slot {
+      width:100%; max-width:360px;
+      background:rgba(255,255,255,0.03);
+      border:1px dashed rgba(255,255,255,0.1);
+      border-radius:10px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:10px; color:rgba(255,255,255,0.18);
+      letter-spacing:2px; text-transform:uppercase;
+      overflow:hidden;
+    }
+    .ad-top { min-height:60px;  margin-bottom:16px; }
+    .ad-mid { min-height:90px;  margin:18px 0; }
+    .ad-bot { min-height:100px; margin-top:18px; }
+
+    /* HEADER */
+    header { text-align:center; margin-bottom:10px; }
+    header h1 {
+      font-family:'Bebas Neue', sans-serif;
+      font-size:clamp(30px,9vw,44px);
+      letter-spacing:6px;
+      background:linear-gradient(135deg, var(--accent1), var(--accent2));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+      filter:drop-shadow(0 0 18px rgba(255,62,108,0.4));
+    }
+    header p { font-size:11px; color:var(--sub); letter-spacing:3px; text-transform:uppercase; margin-top:2px; }
+
+    /* CARD */
+    .card {
+      background:var(--card);
+      border:1px solid rgba(255,255,255,0.07);
+      border-radius:22px; padding:22px 18px; width:100%;
+      display:flex; flex-direction:column; align-items:center;
+      box-shadow:0 8px 40px rgba(0,0,0,0.5);
+      margin-bottom:16px;
+    }
+
+    /* WHEEL */
+    .spinner-wrap {
+      position:relative;
+      width:min(272px,78vw); height:min(272px,78vw);
+      margin-bottom:22px;
+    }
+    .glow-ring {
+      position:absolute; inset:-5px; border-radius:50%;
+      background:conic-gradient(#ff3e6c,#ff9a3c,#f7e94f,#4fffb0,#3ca4ff,#b14fff,#ff3e6c);
+      animation:spinRing 5s linear infinite; padding:4px;
+    }
+    .glow-ring-fill { width:100%; height:100%; border-radius:50%; background:var(--card); }
+    @keyframes spinRing { to{ transform:rotate(360deg); } }
+    canvas#wheel { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); border-radius:50%; z-index:2; }
+    .pointer {
+      position:absolute; top:-15px; left:50%; transform:translateX(-50%);
+      z-index:10; filter:drop-shadow(0 0 8px var(--accent1));
+    }
+
+    /* BUTTON */
+    .spin-btn {
+      font-family:'Bebas Neue', sans-serif;
+      font-size:clamp(20px,5.5vw,26px);
+      letter-spacing:5px; color:#fff;
+      background:linear-gradient(135deg, var(--accent1), var(--accent2));
+      border:none; border-radius:60px;
+      padding:15px 0; width:100%; max-width:280px;
+      cursor:pointer;
+      box-shadow:0 0 28px rgba(255,62,108,0.4);
+      transition:transform .15s;
+      -webkit-appearance:none;
+    }
+    .spin-btn:active  { transform:scale(0.95); }
+    .spin-btn:disabled{ opacity:.4; cursor:not-allowed; transform:none; }
+
+    /* RESULT */
+    .result-text {
+      margin-top:16px; min-height:30px;
+      font-size:clamp(15px,4.5vw,19px);
+      font-weight:900; letter-spacing:1px; text-align:center;
+      opacity:0; transition:opacity .4s;
+    }
+    .result-text.show { opacity:1; }
+
+    /* SCORE */
+    .score-row { display:flex; gap:12px; margin-top:16px; width:100%; }
+    .score-box {
+      flex:1; background:rgba(255,255,255,0.04);
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:14px; padding:12px 6px; text-align:center;
+    }
+    .score-box .num { font-family:'Bebas Neue',sans-serif; font-size:26px; color:var(--accent3); line-height:1; }
+    .score-box .lbl { font-size:9px; color:var(--sub); letter-spacing:2px; text-transform:uppercase; margin-top:3px; }
+
+    /* PRIZES */
+    .prizes-title { font-family:'Bebas Neue',sans-serif; font-size:17px; letter-spacing:4px; color:var(--sub); margin-bottom:10px; align-self:flex-start; }
+    .seg-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; }
+    .seg-pill { border-radius:30px; padding:8px 12px; font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; color:#fff; }
+
+    /* PARTICLES */
+    #particles { position:fixed; inset:0; pointer-events:none; z-index:100; }
+
+    footer { margin-top:20px; font-size:10px; color:rgba(255,255,255,0.13); text-align:center; letter-spacing:1px; }
+  </style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<div class="page">
+
+  <!-- ════════════════════════════
+       🟡 AD ZONE 1 — TOP
+       Propeller Ads code yahan paste karo
+  ════════════════════════════ -->
+  <div class="ad-slot ad-top">
+    <!-- PASTE PROPELLER ADS CODE HERE -->
+    <span>AD ZONE 1 — TOP BANNER</span>
+  </div>
+
+  <header>
+    <h1>🎰 LUCKY SPIN</h1>
+    <p>Apni kismat azmaao — free!</p>
+  </header>
+
+  <div class="card">
+    <div class="spinner-wrap">
+      <div class="glow-ring"><div class="glow-ring-fill"></div></div>
+      <svg class="pointer" width="22" height="26" viewBox="0 0 22 26">
+        <polygon points="11,26 0,0 22,0" fill="#ff3e6c"/>
+        <polygon points="11,20 4,4 18,4" fill="#ff7ea0" opacity="0.5"/>
+      </svg>
+      <canvas id="wheel"></canvas>
+    </div>
+
+    <button class="spin-btn" id="spinBtn">🎲 SPIN KARO</button>
+    <div class="result-text" id="resultText"></div>
+
+    <div class="score-row">
+      <div class="score-box"><div class="num" id="totalSpins">0</div><div class="lbl">Spins</div></div>
+      <div class="score-box"><div class="num" id="jackpotCount">0</div><div class="lbl">Jackpots</div></div>
+      <div class="score-box"><div class="num" id="luckyCount">0</div><div class="lbl">Lucky</div></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════
+       🟡 AD ZONE 2 — MIDDLE
+       Propeller Ads code yahan paste karo
+  ════════════════════════════ -->
+  <div class="ad-slot ad-mid">
+    <!-- PASTE PROPELLER ADS CODE HERE -->
+    <span>AD ZONE 2 — MIDDLE BANNER</span>
+  </div>
+
+  <div class="card" style="padding:18px;">
+    <div class="prizes-title">🏆 PRIZES</div>
+    <div class="seg-grid" id="segGrid"></div>
+  </div>
+
+  <!-- ════════════════════════════
+       🟡 AD ZONE 3 — BOTTOM
+       Propeller Ads code yahan paste karo
+  ════════════════════════════ -->
+  <div class="ad-slot ad-bot">
+    <!-- PASTE PROPELLER ADS CODE HERE -->
+    <span>AD ZONE 3 — BOTTOM BANNER</span>
+  </div>
+
+  <footer>Lucky Spinner Game © 2025 | Spin karo, maza karo!</footer>
+</div>
+
+<script>
+const segments = [
+  { label:"🎉 JACKPOT!",  color:"#ff3e6c", type:"jackpot" },
+  { label:"⭐ Lucky!",    color:"#f7e94f", type:"lucky"   },
+  { label:"🔥 Hot Win!",  color:"#ff9a3c", type:"lucky"   },
+  { label:"💎 Diamond!",  color:"#4fffb0", type:"lucky"   },
+  { label:"🚀 Rocket!",   color:"#3ca4ff", type:"normal"  },
+  { label:"🌈 Rainbow!",  color:"#b14fff", type:"normal"  },
+  { label:"✨ Shimmer!",  color:"#ff6fd8", type:"normal"  },
+  { label:"💫 Stardust!", color:"#ffcd3c", type:"normal"  },
+];
+
+// Prizes grid
+const grid = document.getElementById('segGrid');
+segments.forEach(s => {
+  const d = document.createElement('div');
+  d.className = 'seg-pill';
+  d.style.background = s.color + '22';
+  d.style.border = `1px solid ${s.color}55`;
+  d.innerHTML = `<span style="width:9px;height:9px;border-radius:50%;background:${s.color};display:inline-block;flex-shrink:0"></span>${s.label}`;
+  grid.appendChild(d);
+});
+
+// Canvas setup
+const canvas = document.getElementById('wheel');
+const size = Math.min(window.innerWidth * 0.72, 256);
+canvas.width = canvas.height = size;
+const ctx = canvas.getContext('2d');
+const N = segments.length;
+const ARC = (2 * Math.PI) / N;
+let angle = 0, spinning = false;
+let totalSpins = 0, jackpots = 0, luckys = 0;
+
+function drawWheel(a) {
+  ctx.clearRect(0, 0, size, size);
+  const cx = size/2, r = size/2 - 2;
+  for (let i = 0; i < N; i++) {
+    const s = a + i*ARC, e = s + ARC;
+    ctx.beginPath(); ctx.moveTo(cx,cx); ctx.arc(cx,cx,r,s,e); ctx.closePath();
+    ctx.fillStyle = segments[i].color; ctx.fill();
+    ctx.strokeStyle = '#07071a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.translate(cx,cx); ctx.rotate(s + ARC/2);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#fff';
+    ctx.font = `bold ${Math.max(10, size*0.05)}px Nunito, sans-serif`;
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4;
+    ctx.fillText(segments[i].label, r-8, 4); ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(size/2,size/2,size*0.09,0,Math.PI*2);
+  ctx.fillStyle='#07071a'; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.15)'; ctx.lineWidth=2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(size/2,size/2,size*0.04,0,Math.PI*2);
+  ctx.fillStyle='#fff'; ctx.fill();
+}
+drawWheel(0);
+
+// Particles
+const pCanvas = document.getElementById('particles');
+const pCtx = pCanvas.getContext('2d');
+function resizeP(){ pCanvas.width=window.innerWidth; pCanvas.height=window.innerHeight; }
+resizeP(); window.addEventListener('resize', resizeP);
+let particles = [];
+
+function burst(big) {
+  for (let i = 0; i < (big?90:45); i++) {
+    particles.push({
+      x: window.innerWidth/2, y: window.innerHeight/2,
+      vx: (Math.random()-.5)*(big?14:8),
+      vy: (Math.random()-.5)*(big?12:7)-3,
+      size: Math.random()*(big?7:5)+2,
+      color: segments[Math.floor(Math.random()*N)].color,
+      life: 1
+    });
+  }
+  animP();
+}
+
+function animP() {
+  pCtx.clearRect(0,0,pCanvas.width,pCanvas.height);
+  particles = particles.filter(p=>p.life>0);
+  particles.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.2; p.life-=0.016;
+    pCtx.globalAlpha=p.life; pCtx.fillStyle=p.color;
+    pCtx.beginPath(); pCtx.arc(p.x,p.y,p.size,0,Math.PI*2); pCtx.fill();
+  });
+  pCtx.globalAlpha=1;
+  if(particles.length) requestAnimationFrame(animP);
+  else pCtx.clearRect(0,0,pCanvas.width,pCanvas.height);
+}
+
+// Spin
+document.getElementById('spinBtn').addEventListener('click', ()=>{
+  if(spinning) return;
+  spinning = true;
+  document.getElementById('spinBtn').disabled = true;
+  const res = document.getElementById('resultText');
+  res.classList.remove('show');
+
+  const extra = (5 + Math.floor(Math.random()*5)) * 2 * Math.PI;
+  const target = Math.random() * 2 * Math.PI;
+  const total = extra + target;
+  const dur = 3200 + Math.random() * 1200;
+  const t0 = performance.now(), a0 = angle;
+
+  function easeOut(t){ return 1 - Math.pow(1-t, 4); }
+
+  function frame(now){
+    const el = now - t0, t = Math.min(el/dur, 1);
+    angle = a0 + total * easeOut(t);
+    drawWheel(angle);
+    if(t < 1){ requestAnimationFrame(frame); return; }
+
+    spinning = false;
+    document.getElementById('spinBtn').disabled = false;
+
+    const norm = (((-angle - Math.PI/2) % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
+    const wi = Math.floor(norm / ARC) % N;
+    const win = segments[wi];
+
+    totalSpins++;
+    if(win.type === 'jackpot'){ jackpots++; burst(true); }
+    else burst(false);
+    if(win.type === 'lucky') luckys++;
+
+    document.getElementById('totalSpins').textContent  = totalSpins;
+    document.getElementById('jackpotCount').textContent = jackpots;
+    document.getElementById('luckyCount').textContent   = luckys;
+
+    res.style.color = win.color;
+    res.textContent = win.label + (win.type==='jackpot' ? ' 🎊 Mubarak ho!' : ' Wah! Phir try karo!');
+    res.classList.add('show');
+  }
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>
